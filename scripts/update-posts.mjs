@@ -59,7 +59,8 @@ function parse(html) {
     const isPost = RE_POST.test(text), isPhd = RE_PHD.test(text);
     if (!isPost && !isPhd) {
       // everything else is a news post
-      const img = chunk.match(/tgme_widget_message_(?:photo_wrap|video_thumb)[^>]*background-image:url\('([^']+)'\)/)?.[1] || '';
+      const img = chunk.match(/tgme_widget_message_(?:photo_wrap|video_thumb)[^>]*background-image:url\('([^']+)'\)/)?.[1]
+        || chunk.match(/link_preview_(?:right_)?image[^>]*background-image:url\('([^']+)'\)/)?.[1] || '';
       const clean = l => l.replace(/[#@]\S+/g, '').replace(/^[^\p{L}\p{N}«"(]+/u, '').trim();
       const ls = lines.map(clean).filter(l => l.length > 1);
       if (!ls.length) continue;
