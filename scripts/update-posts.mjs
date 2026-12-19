@@ -40,7 +40,9 @@ function findDeadline(text) {
 
 const RE_POST = /post-?doc|پسادکتر|پست ?دکتر|پست‌دکتر/i;
 const RE_PHD = /\bph\.?\s?d\b|doctoral|doctorate|دکتر[یا]/i;
-const RE_ORG = /(eth|epfl|universit|institut|hochschule|school|college|psi|wsl|empa|eawag|cern|دانشگاه|مؤسسه|موسسه|پژوهشگاه)/i;
+const RE_ORG = /\b(eth|epfl|psi|wsl|empa|eawag|cern|chuv|zhaw|iheid)\b|universit|institut|hochschule|school|college|hospital|دانشگاه|مؤسسه|موسسه|پژوهشگاه/i;
+
+const RE_NOT_ORG = /field|related|position|ph\.?d|doctor|postdoc|candidate|student|researcher|دکتر|بورسیه|مقطع/i;
 
 function parse(html) {
   const out = [];
@@ -58,8 +60,10 @@ function parse(html) {
     const title = (cand.find(l => /[a-z]{3}/i.test(l)) || cand[0] || lines[0])
       .replace(/^[^\p{L}\p{N}]+/u, '').replace(/[#@]\S+/g, '').trim().slice(0, 140);
     const k = RE_POST.test(title) ? 'post' : RE_PHD.test(title) ? 'phd' : (isPost ? 'post' : 'phd');
-    const org = (lines.find(l => l !== title && RE_ORG.test(l)) || '')
-      .replace(/^[^\p{L}\p{N}]+/u, '').replace(/[#@]\S+/g, '').trim().slice(0, 100);
+    const orgLines = lines.filter(l => l !== title && RE_ORG.test(l) && l.length < 120);
+    const org = (orgLines.find(l => !RE_NOT_ORG.test(l)) || orgLines[0] || '')
+      .replace(/^[^\p{L}\p{N}]+/u, '').replace(/[#@]\S+/g, '')
+      .replace(/\s*[-–]\s*سوئیس.*$/u, '').replace(/[\u{1F1E6}-\u{1F1FF}]/gu, '').trim().slice(0, 100);
     const funded = /fully funded|full[- ]?fund|فول ?فاند|فول‌فاند/i.test(text) ? 'فول‌فاند' : '';
     out.push({
       id: +id,
