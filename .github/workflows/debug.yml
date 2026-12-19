@@ -1,0 +1,16 @@
+name: debug
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -s -A "Mozilla/5.0" https://t.me/s/switzerlandapply > p.html
+          python3 - <<'PY'
+          s=open('p.html').read()
+          for pid in ['1355','1352','1354']:
+              i=s.find('data-post="switzerlandapply/'+pid+'"')
+              j=s.rfind('tgme_widget_message_wrap',0,i)
+              print('=====',pid,i,j)
+              print(s[j:i+1500].replace('\n',' ')[:2500])
+          PY
