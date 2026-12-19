@@ -89,6 +89,7 @@ nav a:hover{background:#ffffff22}
 .op .org{color:var(--mute);font-size:15px}
 .op .meta{margin-top:auto;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .left{font-weight:700;color:var(--red)}
+.op .meta a{color:var(--lake);font-weight:700;text-decoration:none}
 .left.soon{background:var(--red);color:#fff;padding:0 10px;border-radius:6px}
 .note{font-size:13px;color:var(--mute);margin-top:18px}
 
@@ -239,7 +240,7 @@ footer a{color:#f5efec}
     <div class="ophead">
       <div>
         <h2>فرصت‌های تازه‌ای که در کانال منتشر شد</h2>
-        <p class="lead">چند نمونه از آگهی‌های همین هفتهٔ کانال. ددلاین‌ها بر اساس تاریخ امروزِ دستگاه شما شمرده می‌شوند.</p>
+        <p class="lead">این فهرست هر سه ساعت یک بار به‌طور خودکار از پست‌های کانال به‌روز می‌شود. ددلاین‌ها بر اساس تاریخ امروزِ دستگاه شما شمرده می‌شوند و موقعیت‌های بسته‌شده نمایش داده نمی‌شوند.</p>
       </div>
       <div class="filters" role="group" aria-label="فیلتر نوع موقعیت">
         <button type="button" data-f="all" aria-pressed="true">همه</button>
@@ -248,7 +249,8 @@ footer a{color:#f5efec}
       </div>
     </div>
     <div class="ops" id="opList"></div>
-    <p class="note">جزئیات کامل، شرایط و لینک اپلای هر موقعیت در پست مربوطه در کانال آمده است. این فهرست نمونه است و در کانال هر روز به‌روز می‌شود.</p>
+    <button type="button" class="btn r" id="more" hidden style="margin-top:24px;border:0;font:inherit;font-weight:700;cursor:pointer"></button>
+    <p class="note"><span id="upd"></span> جزئیات کامل، شرایط و لینک اپلای هر موقعیت در پست مربوطه در کانال آمده است.</p>
   </div>
 </section>
 
@@ -356,12 +358,23 @@ const today=new Date();today.setHours(0,0,0,0);
 const left=d=>{if(!d)return['<span class="left">ددلاین در پست کانال</span>',1e9];
  const [y,m,dd]=d.split('-').map(Number);const n=Math.round((new Date(y,m-1,dd)-today)/864e5);
  const ds=new Intl.DateTimeFormat('fa-IR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,dd));
- if(n<0)return[`<span class="left">بسته شده · ${ds}</span>`,1e9+n];
+ if(n<0)return[`<span class="left">بسته شده · ${ds}</span>`,2e9];
  return[`<span class="left${n<=14?' soon':''}">${n===0?'امروز آخرین روز است':fa(n)+' روز مانده'}</span><span>${ds}</span>`,n]};
-const list=document.getElementById('opList');
-const draw=f=>{list.innerHTML=ops.filter(o=>f==='all'||o.k===f).map(o=>({o,l:left(o.d)})).sort((a,b)=>a.l[1]-b.l[1]).map(({o,l})=>`<article class="op"><div class="top"><span class="tag${o.k==='post'?' post':''}">${o.k==='post'?'پسادکتری':'دکتری'}</span><span class="org">${esc(o.f)}</span></div><h3 dir="auto">${esc(o.t)}</h3><p class="org">${esc(o.o)}</p><div class="meta">${l[0]}</div></article>`).join('')};
-draw('all');
-document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw(b.dataset.f)}));
+const list=document.getElementById('opList'),moreBtn=document.getElementById('more'),upd=document.getElementById('upd');
+let all=ops,cur='all',open=false;
+const card=(o,l)=>`<article class="op"><div class="top"><span class="tag${o.k==='post'?' post':''}">${o.k==='post'?'پسادکتری':'دکتری'}</span>${o.f?`<span class="org">${esc(o.f)}</span>`:''}</div><h3 dir="auto">${esc(o.t)}</h3>${o.o?`<p class="org" dir="auto">${esc(o.o)}</p>`:''}<div class="meta">${l[0]}${o.url?`<a href="${esc(o.url)}">مشاهده در کانال</a>`:''}</div></article>`;
+const draw=()=>{const rows=all.filter(o=>cur==='all'||o.k===cur).map(o=>({o,l:left(o.d)})).filter(r=>r.l[1]<2e9).sort((a,b)=>a.l[1]-b.l[1]||(b.o.id||0)-(a.o.id||0));
+ list.innerHTML=(open?rows:rows.slice(0,12)).map(({o,l})=>card(o,l)).join('')||'<p>فعلاً موقعیت بازی در این دسته نیست. کانال را دنبال کنید.</p>';
+ moreBtn.hidden=open||rows.length<=12;moreBtn.textContent=`نمایش همهٔ ${fa(rows.length)} موقعیت`};
+draw();
+moreBtn.addEventListener('click',()=>{open=true;draw()});
+document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));cur=b.dataset.f;open=false;draw()}));
+fetch('posts.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+ if(!j||!Array.isArray(j.posts)||!j.posts.length)return;
+ all=j.posts;draw();
+ if(j.members){const m=document.querySelector('.stats b');m.textContent=fa(j.members)}
+ if(j.updated)upd.textContent='آخرین به‌روزرسانی خودکار از کانال: '+new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(j.updated));
+}).catch(()=>{});
 
 const steps=[
 ['پیدا کردن موقعیت','آگهی‌های مرتبط با رشته‌تان را در کانال و سایت دانشگاه‌ها دنبال کنید.'],
