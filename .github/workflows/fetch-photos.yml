@@ -1,0 +1,25 @@
+name: Fetch photos (one-off)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p img/raw
+          UA="SiteBuilder/1.0 (static website photo fetch)"
+          get() {
+            curl -fsSL -A "$UA" "https://commons.wikimedia.org/wiki/Special:FilePath/$1?width=2400" -o "img/raw/$2.jpg" || echo "missing $1"
+            curl -fsSL -A "$UA" "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata|size&titles=File:$1" -o "img/raw/$2.json" || true
+          }
+          get "Z%C3%BCrich_view_Quaibr%C3%BCcke_20200702.jpg" zurich
+          get "Matterhorn_Riffelsee_2005-06-11.jpg" matterhorn
+          get "Lausanne_-_panorama.jpg" lausanne
+          get "Lauterbrunnen_valley.jpg" lauterbrunnen
+          ls -la img/raw
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898900+github-actions[bot]@users.noreply.github.com"
+          git add img/raw && git commit -m "Fetch photos" && git push || echo nothing
